@@ -1,0 +1,2 @@
+{"id":"./","name":"Galo leert Portugees","short_name":"Galo","description":"Leer Portugees zoals ze het in Portugal spreken, met lessen voor in de kerk.","lang":"nl","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#0b1226","theme_color":"#1d4fb8","categories":["education"],
+"icons":[{"src":"icoon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icoon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icoon-rond.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

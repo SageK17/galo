@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Galo leert Portugees</title>
+<meta name="claude:search" content="Een leerapp voor Europees Portugees, vanuit het Nederlands of Engels, in de stijl van Duolingo. Met korte lessen, omdraaikaartjes, herhaling en hoofdstukken voor in de kerk. Je kunt praten met Galo de haan: Claude antwoordt en verbetert je. Verder een woordenboek, psalmen en verzen om uit je hoofd te leren, en een groep waarin je elkaars punten ziet en wie er live oefent. Kobaltblauw, met een Portugees pleintje in 3D. Ook wel: flashcards, gesprek oefenen, vertalen, learn Portuguese, speaking practice, Bible verses.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<link rel="icon" href="icoon-192.png">
+<meta name="theme-color" content="#1b4fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Galo">
+<script>window.GALO_LOS=1</script>
+</head>
+<body>
+<script>{ // iPhone zonder thuisknop: loopt de pagina door tot de onderrand, zoals in de Claude-app, dan ruimte houden voor het witte streepje
+const f = () => { const h = Math.max(screen.width, screen.height), b = Math.min(screen.width, screen.height); document.documentElement.style.setProperty('--streep', /iPhone/.test(navigator.userAgent) && h / b > 2 && innerHeight > innerWidth && (innerHeight > h * .8 || !/Safari\//.test(navigator.userAgent)) ? '26px' : '0px'); };
+f(); addEventListener('resize', f);
+}</script>
+<nav id="nav" aria-label="Hoofdmenu"></nav>
+<main id="main" tabindex="-1"></main>
+<section id="ses" hidden aria-label="Oefening"></section>
+<div id="maat" data-w3="maat" aria-hidden="true"></div>
+<dialog id="dlg"></dialog>
+<p id="live" class="sr" aria-live="polite"></p>
+<script src="content.js"></script>
+<script src="content-en.js"></script>
+<script src="verses.js"></script>
+<script src="dict.js"></script>
+<script src="zoek.js"></script>
+<script src="gfx.js"></script>
+<script src="wereld.js"></script>
+<script src="stem/opnames.js"></script>
+<script src="stem.js"></script>
+<script src="app.js"></script>
+<script src="los.js"></script>
+</body>
+</html>
