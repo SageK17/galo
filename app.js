@@ -127,7 +127,7 @@ async function push() {
 const geenGroep = () => { gState = 'geen'; if (tab === 'groep' && !ses && !typing()) view(); else paint(); };
 async function connect() {
   try {
-    const use = window.claude?.use; if (!use) { geenGroep(); geenVraag(); return; }
+    const use = window.claude?.use; if (!use) { geenVraag(); if (GL) liveGroep(); else geenGroep(); return; }
     window.claude.use('tts').then(t => { if (t) { tts = t; } }).catch(() => {});
     window.claude.use('room').then(joinRoom).catch(() => {});
     window.claude.use('sample').then(s => { if (s) { ask = s; if (tab === 'boek' && !ses) list(); if (praat()) ses.top ? teken() : play(); } else geenVraag(); }).catch(() => geenVraag());
@@ -193,7 +193,11 @@ const daysTxt = n => n === 1 ? L('dag op rij', 'day in a row') : L('dagen op rij
 
 /* ---------- groep: samen leren en live meekijken ---------- */
 let db = null, room = null, me = '', crew = {}, peers = [], gState = 'laden', gBad = false, gBusy = false, gAgain = false, gLast = '', lastHere = '';
-const inGroup = () => !!S.grp?.on;
+const GL = window.GALO_LIVE || null; let gInv = '';          // alleen de telefoonversie: live met een groepscode
+const inGroup = () => !!S.grp?.on && (!GL || !!S.grp.code);
+function liveGroep() {
+  db = GL.db; joinRoom(GL.room); GL.bijOpen(() => { gLast = ''; pushGroup(); }); watchGroup(); GL.kies(inGroup() ? S.grp.code : ''); here();
+}
 const myId = () => { if (me) return me; if (!S.gk) S.gk = 'g-' + Math.random().toString(36).slice(2, 12); return S.gk; };
 const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 const GREET = ['Força!', 'Muito bem!', 'Deus te abençoe!', 'Vamos juntos!'];
@@ -238,9 +242,9 @@ function watchGroup() {
   if (!db) return geenGroep();
   const t = setTimeout(() => { if (gState === 'laden') { gState = 'geen'; paint(); } }, 10000);
   db.collection('groep').onSnapshot(snap => {
-    clearTimeout(t); gState = 'ok';
+    clearTimeout(t); gState = !GL || GL.verbonden() ? 'ok' : GL.actief() ? 'laden' : 'geen';
     const c = {}; for (const d of snap.docs) { const m = clean(d.data()); if (m) c[d.id] = m; }
-    crew = c; dropRow();
+    crew = c; dropRow(); if (GL?.verbonden() && inGroup() && !c[myId()]) { gLast = ''; pushGroup(); }
     if (me && S.gk && c[S.gk]) Promise.resolve(db.doc('groep/' + S.gk).delete()).catch(() => {});   // oude rij van jezelf zonder account-id
     paint();
   }, () => { clearTimeout(t); gState = 'geen'; paint(); });
@@ -295,7 +299,7 @@ function liveBar() {
 }
 function crewHtml() {
   const ms = members(), sum = ms.reduce((n, m) => n + m.pts, 0), goal = Math.max(1, ms.length) * 150, v = weekVerse(), did = ms.filter(m => m.v.includes(v.k));
-  const state = gBad ? L('Je stand kon niet met de groep worden gedeeld. Controleer je verbinding. Ben je nog geen bewerker van deze app, vraag dan de eigenaar om je als bewerker uit te nodigen, of stuur je stand hieronder zelf.', 'Your score could not be shared with the group. Check your connection. If you are not an editor of this app yet, ask the owner to invite you as an editor, or send your score yourself below.')
+  const state = GL ? !inGroup() ? '' : gState === 'laden' ? L('De groep wordt geladen…', 'Loading the group…') : gBad || gState === 'geen' ? L('Er is nu geen verbinding met de groep. Je ziet de laatst bekende standen. Galo probeert het vanzelf opnieuw.', 'There is no connection to the group right now. You see the last known scores. Galo will try again by itself.') : '' : gBad ? L('Je stand kon niet met de groep worden gedeeld. Controleer je verbinding. Ben je nog geen bewerker van deze app, vraag dan de eigenaar om je als bewerker uit te nodigen, of stuur je stand hieronder zelf.', 'Your score could not be shared with the group. Check your connection. If you are not an editor of this app yet, ask the owner to invite you as an editor, or send your score yourself below.')
     : gState === 'laden' ? L('De groep wordt geladen…', 'Loading the group…') : gState === 'geen' && !window.GALO_LOS ? L('Live delen werkt hier nu niet. Je kunt elkaars stand hieronder wel met een code toevoegen. Log in bij Claude om live mee te doen.', 'Live sharing is not available here right now. You can still add each other’s scores with a code below. Sign in to Claude to take part live.') : '';
   return `${state ? `<p class="lead">${state}</p>` : ''}
   ${ms.length ? `<div class="due" data-gl><div><h2 style="margin:0">${L('Samen deze week', 'Together this week')}</h2>${sum} ${L('van', 'of')} ${goal} ${L('punten', 'points')}${sum >= goal ? L('. Doel gehaald, muito bem!', '. Goal reached, muito bem!') : ''}</div><span class="bar" style="flex:1 1 200px"><i style="width:${Math.min(100, sum / goal * 100)}%"></i></span></div>
@@ -594,6 +598,7 @@ function list() {
 }
 /* Groep */
 function vGroep() {
+  if (GL) return vLive();
   const on = inGroup(), los = !!window.GALO_LOS || (gState === 'geen' && !db);   // los: de telefoonversie, of niet ingelogd: alleen berichtjes
   return `<div class="in page">${kop('groep', L('Groep', 'Group'), los ? L('Leer samen met je vrienden uit de kerk. Stuur elkaar je stand en zie hoe ver iedereen is.', 'Learn together with your friends from church. Send each other your score and see how far everyone is.') : L('Leer samen met je vrienden uit de kerk. Zie hoe ver iedereen is, en wie er nu live oefent.', 'Learn together with your friends from church. See how far everyone is, and who is practising live right now.'))}
   ${on ? '' : `<div class="ask"><h3>${L('Doe mee met de groep', 'Join the group')}</h3><p>${los ? L('Kies een naam. Die staat in het bericht dat je naar je vrienden stuurt.', 'Choose a name. It appears in the message you send to your friends.') : L('Kies een naam. Iedereen die de link van deze app heeft, ook mensen die je niet kent, kan dan je naam, punten, lessen en geleerde Bijbelteksten zien, en of je nu oefent. Gebruik liever alleen een voornaam of bijnaam.', 'Choose a name. Anyone who has the link to this app, including people you do not know, can then see your name, points, lessons and learned Bible passages, and whether you are practising now. A first name or nickname is best.')}</p><div class="row"><input class="search" id="nick" maxlength="24" autocomplete="nickname" style="margin:0;flex:1 1 200px;width:auto" placeholder="${L('Je naam', 'Your name')}" aria-label="${L('Je naam', 'Your name')}" value="${esc(S.grp?.name || '')}"><button class="btn" data-a="join">${L('Doe mee', 'Join')}</button></div></div>`}
@@ -604,6 +609,20 @@ function vGroep() {
   ${on ? `<div class="row"><button class="btn alt" data-a="${navigator.share ? 'deel' : 'copy'}">${navigator.share ? L('Stuur mijn stand', 'Send my score') : L('Kopieer mijn stand', 'Copy my score')}</button></div>` : ''}<textarea id="code" class="search" rows="2" style="margin:0" placeholder="${L('Plak hier het bericht van je vriend', 'Paste your friend’s message here')}" aria-label="${L('Bericht van je vriend', 'Your friend’s message')}"></textarea><div class="row"><button class="btn alt" data-a="paste">${L('Voeg vriend toe', 'Add friend')}</button><span id="cmsg" role="status"></span></div></div>
   ${on ? `<div class="set" style="margin-top:24px"><div><b>${L('Je doet mee als', 'You are taking part as')} ${esc(S.grp.name)}</b><p>${los ? L('Je eigen voortgang blijft als je stopt.', 'Your own progress stays if you stop.') : L('Iedereen die de link van deze app heeft, kan je naam en stand zien. Stop je, dan verdwijnen je naam en je stand uit de groep. Je eigen voortgang blijft.', 'Anyone who has the link to this app can see your name and score. If you leave, your name and score disappear from the group. Your own progress stays.')}</p></div><button class="btn alt" data-a="leave">${L('Stop met delen', 'Stop sharing')}</button></div>` : ''}</div>`;
 }
+function vLive() {
+  const on = inGroup();
+  return `<div class="in page">${kop('groep', L('Groep', 'Group'), L('Leer samen met je vrienden uit de kerk. Zie hoe ver iedereen is, en wie er nu live oefent.', 'Learn together with your friends from church. See how far everyone is, and who is practising live right now.'))}
+  ${on ? '' : `<div class="ask"><h3>${L('Doe mee met de groep', 'Join the group')}</h3>${gInv && navigator.standalone === false ? `<p><b>${L('Wil je Galo als app op je iPhone? Zet hem dan eerst op je beginscherm en vul de code daar in.', 'Want Galo as an app on your iPhone? Put it on your home screen first and enter the code there.')}</b></p>` : ''}<p>${L('Vul de groepscode in, of plak het hele bericht van je vriend. Iedereen met deze code kan je naam, punten, lessen en geleerde Bijbelteksten zien, en of je nu oefent. Gebruik liever alleen een voornaam of bijnaam.', 'Enter the group code, or paste the whole message from your friend. Everyone with this code can see your name, points, lessons and learned Bible passages, and whether you are practising now. A first name or nickname is best.')}</p>
+  <input class="search" id="gcode" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin:0 0 12px" placeholder="${L('Groepscode', 'Group code')}" aria-label="${L('Groepscode', 'Group code')}" value="${esc(gInv || S.grp?.code ? GL.toon(gInv || S.grp.code) : '')}"><div class="row" style="margin:0"><input class="search" id="nick" maxlength="24" autocomplete="nickname" style="margin:0;flex:1 1 150px;width:auto" placeholder="${L('Je naam', 'Your name')}" aria-label="${L('Je naam', 'Your name')}" value="${esc(S.grp?.name || '')}"><button class="btn" data-a="join">${L('Doe mee', 'Join')}</button></div><p id="jmsg" role="status" style="margin:12px 0 0"></p></div>`}
+  <div id="crew"></div>
+  ${on ? `<h2>${L('Vrienden laten meedoen', 'Getting friends to join')}</h2><div class="ask"><p>${L('Stuur je vrienden de groepscode. Ze hebben geen account nodig.', 'Send your friends the group code. They do not need an account.')}</p><p style="font-size:1.5rem;font-weight:800;letter-spacing:.06em">${esc(GL.toon(S.grp.code))}</p><div class="row"><button class="btn" data-a="nodig">${L('Nodig vrienden uit', 'Invite friends')}</button><span id="cmsg" role="status"></span></div></div>
+  <div class="set" style="margin-top:24px"><div><b>${L('Je doet mee als', 'You are taking part as')} ${esc(S.grp.name)}</b><p>${L('Stop je, dan verdwijnen je naam en je stand uit de groep. Je eigen voortgang blijft.', 'If you leave, your name and score disappear from the group. Your own progress stays.')}</p></div><button class="btn alt" data-a="leave">${L('Stop met delen', 'Stop sharing')}</button></div>` : ''}</div>`;
+}
+const stuur = async t => {                         // deelmenu van de telefoon, anders kopiëren
+  if (navigator.share) try { return await navigator.share({ text: t }); } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(t); if ($('#cmsg')) $('#cmsg').textContent = L('Gekopieerd. Plak het in een bericht aan je vriend.', 'Copied. Paste it in a message to your friend.'); }
+  catch { modal(L('Kopieer dit bericht', 'Copy this message'), `<p>${L('Selecteer de tekst en kopieer hem.', 'Select the text and copy it.')}</p><textarea class="search" rows="6" readonly style="margin:0">${esc(t)}</textarea>`); $('#dlg textarea').select(); }
+};
 function vIk() {
   const wd = L(['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
   const wk = [-6, -5, -4, -3, -2, -1, 0].map(n => { const d = addDays(n); return { d: wd[d.getDay()], x: S.days[dayKey(d)] || 0 }; }), max = Math.max(S.goal, ...wk.map(x => x.x));
@@ -1017,10 +1036,22 @@ const act = {
     }
     play();
   },
-  join: () => { const n = cleanName($('#nick').value); if (!n) return $('#nick').focus(); myId(); gLast = ''; gDel = false; setPref('grp', { on: true, name: n }); here(); view(); },
+  nodig: () => { const c = GL.toon(S.grp.code), u = location.origin + location.pathname.replace(/index\.html$/, ''); return stuur(L(`Leer je mee Portugees met Galo? Onze groepscode is ${c}\n\nOpen ${u}#g=${c}\n\nMet een iPhone: open de link in Safari, zet Galo op je beginscherm en vul de code daar in bij Groep.`, `Learn Portuguese with me in Galo? Our group code is ${c}\n\nOpen ${u}#g=${c}\n\nOn an iPhone: open the link in Safari, add Galo to your home screen and enter the code there under Group.`)); },
+  join: async () => {
+    const n = cleanName($('#nick').value); let code = '';
+    if (GL) {
+      const zeg = (t, el) => { if ($('#jmsg')) $('#jmsg').textContent = t; el?.focus(); };
+      code = GL.uitTekst($('#gcode').value); if (!code) return zeg(L('Vul de groepscode in: tien letters en cijfers.', 'Enter the group code: ten letters and digits.'), $('#gcode'));
+      if (!n) return zeg(L('Vul ook je naam in.', 'Enter your name too.'), $('#nick'));
+      zeg(L('Even kijken…', 'One moment…'));
+      try { if (!await GL.klopt(code)) return zeg(L('Deze code klopt niet. Kijk hem nog eens na.', 'This code is not right. Please check it.')); } catch { return zeg(L('Er is geen verbinding. Probeer het zo nog eens.', 'There is no connection. Try again shortly.')); }
+      if (!$('#gcode') || inGroup()) return; gInv = '';
+    }
+    if (!n) return $('#nick').focus(); myId(); gLast = ''; gDel = false; setPref('grp', { on: true, name: n, ...(code && { code }) }); GL?.kies(code); here(); view(); },
   leave: () => {
-    const id = myId(); setPref('grp', { on: false, name: S.grp.name }); gLast = ''; gBad = false; const had = !!crew[id]; delete crew[id]; here(); view();
+    const id = myId(); setPref('grp', { ...S.grp, on: false }); gLast = ''; gBad = false; const had = !!crew[id]; delete crew[id]; here(); view();
     if (db) Promise.resolve(db.doc('groep/' + id).delete()).catch(e => { console.warn('Weghalen uit de groep lukte niet', e); if (had && !inGroup()) modal(L('Je staat nog in de groep', 'You are still in the group'), `<p>${L('Je naam kon niet worden weggehaald. Controleer je verbinding en open de app opnieuw, of vraag de eigenaar om je rij te verwijderen.', 'Your name could not be removed. Check your connection and open the app again, or ask the owner to delete your row.')}</p>`); });
+    GL?.kies('');
   },
   cheer: d => { const m = members().find(x => x.k === d.k); if (m) modal(L('Moedig aan: ', 'Encourage ') + m.n, `<p>${L('Kies wat je stuurt. Het staat bij je vriend op het beginscherm.', 'Choose what to send. It appears on your friend’s home screen.')}</p>${GREET.map((g, i) => `<button class="btn alt" data-a="greet" data-k="${esc(m.k)}" data-i="${i}"><span lang="pt-PT">${g}</span> <small>${esc(GREETT()[i])}</small></button>`).join('')}`); },
   greet: d => { setPref('greet', { ...S.greet, [d.k]: [+d.i, dayKey()] }); $('#dlg').close(); say(GREET[+d.i]); paint(); },
@@ -1087,6 +1118,7 @@ document.addEventListener('keydown', ev => {
 const boot = d => {
   if (d?.ses?.q?.some?.(e => e.t === 'br')) d.ses = null;     // oud soort vraag
   if (d?.tab) { tab = d.tab; filter = FILT()[d.filter] ? d.filter : 'alles'; find = d.find || ''; vs = d.vs || ''; }
+  if (GL && /^#g=/.test(location.hash)) { gInv = GL.uitTekst(location.hash); history.replaceState(null, '', location.pathname); if (gInv && !inGroup()) tab = 'groep'; }   // via een uitnodiging
   fx(S.fx !== false); applyLang(); view();
   if (d?.ses) { ses = d.ses; try { open(); } catch { shut(); } }
   snap(); connect();

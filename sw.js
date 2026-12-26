@@ -1,5 +1,5 @@
 /* Zorgt dat de app zonder internet opent. VERSIE verandert bij elke nieuwe bouw. */
-const VERSIE = 'galo-3bf842e62a', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','los.js','stem/opnames.js','app.webmanifest','logo-192.png','logo-180.png'];
+const VERSIE = 'galo-0d9b74e303', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','live.js','los.js','stem/opnames.js','app.webmanifest','logo-192.png','logo-180.png'];
 self.addEventListener('install', ev => ev.waitUntil(caches.open(VERSIE).then(c => c.addAll(KERN.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 /* Een open app krijgt bericht dat er een nieuwe versie is en ververst zichzelf. Een oude app kent dat bericht niet, die ververs ik van hieruit. */
 const meld = c => new Promise(k => { const m = new MessageChannel(), t = setTimeout(() => k(false), 1000); m.port1.onmessage = () => { clearTimeout(t); k(true); }; c.postMessage('nieuw', [m.port2]); }).then(ok => { if (!ok) c.navigate(c.url).catch(() => {}); });
