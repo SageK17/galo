@@ -301,7 +301,7 @@ function crewHtml() {
   ${ms.length ? `<div class="due" data-gl><div><h2 style="margin:0">${L('Samen deze week', 'Together this week')}</h2>${sum} ${L('van', 'of')} ${goal} ${L('punten', 'points')}${sum >= goal ? L('. Doel gehaald, muito bem!', '. Goal reached, muito bem!') : ''}</div><span class="bar" style="flex:1 1 200px"><i style="width:${Math.min(100, sum / goal * 100)}%"></i></span></div>
   <h2>${L('Stand van deze week', 'This week’s ranking')}</h2><ol class="crew">${ms.map((m, i) => { const sent = S.greet?.[m.k]?.[1] === dayKey(), st = stOf(m); return `<li class="${m.me ? 'me' : ''}"><span class="rk">${i + 1}</span><div><b>${esc(m.n)}</b>${m.me ? ` <small class="jij">(${L('jij', 'you')})</small>` : ''}${m.on ? `<span class="on"><i class="dot"></i>${m.now ? L('oefent nu', 'practising now') : 'online'}</span>` : ''}
     <small>${st} ${daysTxt(st)}, ${m.les} ${m.les === 1 ? L('les', 'lesson') : L('lessen', 'lessons')}, ${m.w} ${L('woorden', 'words')}, ${m.v.length} ${m.v.length === 1 ? L('Bijbeltekst', 'Bible passage') : L('Bijbelteksten', 'Bible passages')} ${L('uit het hoofd', 'by heart')}</small>
-    ${m.now ? `<small class="nw">${esc(m.now.t)}</small><span class="bar" role="img" aria-label="${m.now.pct}%"><i style="width:${m.now.pct}%"></i></span>` : ''}
+    ${m.pal && m.t ? `<small class="nw">${L('Stand van ', 'Score from ')}${new Date(m.t).toLocaleDateString(L('nl-NL', 'en-GB'), { weekday: 'short', day: 'numeric', month: 'short' })}</small>` : ''}${m.now ? `<small class="nw">${esc(m.now.t)}</small><span class="bar" role="img" aria-label="${m.now.pct}%"><i style="width:${m.now.pct}%"></i></span>` : ''}
     ${m.me ? '' : `<div class="row">${inGroup() && !gBad && gState === 'ok' && !m.pal ? sent ? `<small>${L('Vandaag gestuurd', 'Sent today')}: ${GREET[S.greet[m.k][0]]}</small>` : `<button class="btn alt sm" data-a="cheer" data-k="${esc(m.k)}">${L('Moedig aan', 'Encourage')}</button>` : ''}${m.pal ? `<button class="btn alt sm" data-a="unpal" data-k="${esc(m.k)}">${L('Haal weg', 'Remove')}</button>` : ''}</div>`}</div><span class="pt"><b>${m.pts}</b>${L('punten', 'points')}</span></li>`; }).join('')}</ol>` : gState === 'ok' ? `<p class="lead">${L('Er doet nog niemand mee. Wees de eerste!', 'Nobody has joined yet. Be the first!')}</p>` : ''}
   <h2>${L('Uitdaging van de week', 'Challenge of the week')}</h2><button class="deck kerk" style="width:100%" data-a="vers" data-k="${v.k}"><b>${esc(v.ref[0])}</b><span>${esc(vTit(v))}. ${L('Leer deze tekst samen uit je hoofd.', 'Learn this passage by heart together.')}</span><span>${did.length ? L('Gelukt: ', 'Done: ') + did.map(m => esc(m.n)).join(', ') : L('Nog niemand kent hem uit het hoofd.', 'Nobody knows it by heart yet.')}</span></button>`;
 }
@@ -315,7 +315,7 @@ const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).repla
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 function myCode() {
   const { g, ...doc } = mineDoc(), m = clean(doc);
-  return `${doc.n}: ${weekPts(m)} ${L('punten deze week', 'points this week')}, ${doc.st} ${daysTxt(doc.st)}. ${L('Plak dit bericht in Galo bij Groep:', 'Paste this message in Galo under Group:')} GALO1.${b64(JSON.stringify([myId(), { ...doc, t: Date.now() }]))}`;
+  return `${doc.n}: ${weekPts(m)} ${L('punten deze week', 'points this week')}, ${doc.st} ${daysTxt(doc.st)}. ${L('Plak dit bericht in Galo bij Groep:', 'Paste this message in Galo under Group:')} GALO1.${b64(JSON.stringify([myId(), { ...doc, t: Date.now() }]))}${window.GALO_LOS ? `\n\n${L('Nog geen Galo?', 'No Galo yet?')} ${location.origin}${location.pathname.replace(/index\.html$/, '')}` : ''}`;
 }
 
 /* ---------- geluid ---------- */
@@ -600,8 +600,8 @@ function vGroep() {
   <div id="crew"></div>
   <h2>${L('Vrienden laten meedoen', 'Getting friends to join')}</h2>
   ${los ? '' : `<div class="ask"><p>${L('<b>Live en vanzelf:</b> de eigenaar van de app nodigt iedereen met de deelknop uit als <b>bewerker</b>. Iedereen heeft daarvoor een eigen Claude-account nodig. Een bewerker kan ook de app zelf aanpassen, dus nodig alleen mensen uit die je vertrouwt.', '<b>Live and automatic:</b> the owner of the app uses the share button to invite everyone as an <b>editor</b>. Everyone needs their own Claude account for this. An editor can also change the app itself, so only invite people you trust.')}</p><claude-share></claude-share></div>`}
-  <div class="ask"><p>${los ? L('Stuur elkaar je stand als bericht, bijvoorbeeld in WhatsApp. Plak het bericht van een vriend hieronder.', 'Send each other your score as a message, for example in WhatsApp. Paste a friend’s message below.') : L('<b>Zonder uitnodiging:</b> stuur elkaar je stand als bericht, bijvoorbeeld in WhatsApp. Plak het bericht van een vriend hieronder.', '<b>Without an invitation:</b> send each other your score as a message, for example in WhatsApp. Paste a friend’s message below.')}</p>
-  ${on ? `<div class="row"><button class="btn alt" data-a="copy">${L('Kopieer mijn stand', 'Copy my score')}</button></div>` : ''}<textarea id="code" class="search" rows="2" style="margin:0" placeholder="${L('Plak hier het bericht van je vriend', 'Paste your friend’s message here')}" aria-label="${L('Bericht van je vriend', 'Your friend’s message')}"></textarea><div class="row"><button class="btn alt" data-a="paste">${L('Voeg vriend toe', 'Add friend')}</button><span id="cmsg" role="status"></span></div></div>
+  <div class="ask"><p>${los ? L('Stuur elkaar je stand als bericht, bijvoorbeeld in WhatsApp. Plak het bericht van een vriend hieronder. Een stand verandert niet vanzelf: stuur af en toe een nieuwe.', 'Send each other your score as a message, for example in WhatsApp. Paste a friend’s message below. Scores do not update by themselves: send a new one now and then.') : L('<b>Zonder uitnodiging:</b> stuur elkaar je stand als bericht, bijvoorbeeld in WhatsApp. Plak het bericht van een vriend hieronder.', '<b>Without an invitation:</b> send each other your score as a message, for example in WhatsApp. Paste a friend’s message below.')}</p>
+  ${on ? `<div class="row"><button class="btn alt" data-a="${navigator.share ? 'deel' : 'copy'}">${navigator.share ? L('Stuur mijn stand', 'Send my score') : L('Kopieer mijn stand', 'Copy my score')}</button></div>` : ''}<textarea id="code" class="search" rows="2" style="margin:0" placeholder="${L('Plak hier het bericht van je vriend', 'Paste your friend’s message here')}" aria-label="${L('Bericht van je vriend', 'Your friend’s message')}"></textarea><div class="row"><button class="btn alt" data-a="paste">${L('Voeg vriend toe', 'Add friend')}</button><span id="cmsg" role="status"></span></div></div>
   ${on ? `<div class="set" style="margin-top:24px"><div><b>${L('Je doet mee als', 'You are taking part as')} ${esc(S.grp.name)}</b><p>${los ? L('Je eigen voortgang blijft als je stopt.', 'Your own progress stays if you stop.') : L('Iedereen die de link van deze app heeft, kan je naam en stand zien. Stop je, dan verdwijnen je naam en je stand uit de groep. Je eigen voortgang blijft.', 'Anyone who has the link to this app can see your name and score. If you leave, your name and score disappear from the group. Your own progress stays.')}</p></div><button class="btn alt" data-a="leave">${L('Stop met delen', 'Stop sharing')}</button></div>` : ''}</div>`;
 }
 function vIk() {
@@ -1024,16 +1024,20 @@ const act = {
   },
   cheer: d => { const m = members().find(x => x.k === d.k); if (m) modal(L('Moedig aan: ', 'Encourage ') + m.n, `<p>${L('Kies wat je stuurt. Het staat bij je vriend op het beginscherm.', 'Choose what to send. It appears on your friend’s home screen.')}</p>${GREET.map((g, i) => `<button class="btn alt" data-a="greet" data-k="${esc(m.k)}" data-i="${i}"><span lang="pt-PT">${g}</span> <small>${esc(GREETT()[i])}</small></button>`).join('')}`); },
   greet: d => { setPref('greet', { ...S.greet, [d.k]: [+d.i, dayKey()] }); $('#dlg').close(); say(GREET[+d.i]); paint(); },
+  deel: async () => { try { await navigator.share({ text: myCode() }); } catch (e) { if (e?.name !== 'AbortError') act.copy(); } },
   copy: async () => {
     const t = myCode();
     try { await navigator.clipboard.writeText(t); $('#cmsg').textContent = L('Gekopieerd. Plak het in een bericht aan je vriend.', 'Copied. Paste it in a message to your friend.'); }
     catch { modal(L('Kopieer je stand', 'Copy your score'), `<p>${L('Selecteer de tekst en kopieer hem.', 'Select the text and copy it.')}</p><textarea class="search" rows="6" readonly style="margin:0">${esc(t)}</textarea>`); $('#dlg textarea').select(); }
   },
-  paste: () => {
+  paste: async () => {
+    if (!$('#code').value.trim()) { try { const t = await navigator.clipboard.readText(); if (!$('#code')) return; $('#code').value = t; } catch {} }   // leeg vak: zelf van het klembord halen
+    if (!$('#code').value.trim()) { $('#cmsg').textContent = L('Kopieer eerst het bericht van je vriend en plak het hierboven.', 'First copy your friend’s message and paste it above.'); return $('#code').focus(); }
     const m = $('#code').value.match(/GALO1\.([\w-]+)/); let k, p;
     try { const [a, b] = JSON.parse(unb64(m[1])); k = a; p = clean(b); } catch {}
     if (typeof k !== 'string' || !/^[\w-]{3,80}$/.test(k) || !p) { $('#cmsg').textContent = L('Hier staat geen geldige code in. Plak het hele bericht.', 'There is no valid code here. Paste the whole message.'); return; }
     if (k === myId() || k === S.gk) { $('#cmsg').textContent = L('Dit is je eigen stand.', 'This is your own score.'); return; }
+    if (S.pals?.[k]?.t > p.t) { $('#code').value = ''; $('#cmsg').textContent = L('Je hebt al een nieuwere stand van ', 'You already have a newer score from ') + p.n + '.'; return; }
     setPref('pals', { ...S.pals, [k]: p }); $('#code').value = ''; $('#cmsg').textContent = p.n + L(' staat nu in je groep.', ' is now in your group.'); paint();
   },
   unpal: d => { const p = { ...S.pals }; delete p[d.k]; setPref('pals', p); paint(); },
