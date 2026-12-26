@@ -1,7 +1,13 @@
 /* Zorgt dat de app zonder internet opent. VERSIE verandert bij elke nieuwe bouw. */
-const VERSIE = 'galo-4e89acfc90', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','los.js','stem/opnames.js','app.webmanifest','logo-192.png','logo-180.png'];
+const VERSIE = 'galo-340b89b4d8', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','los.js','stem/opnames.js','app.webmanifest','logo-192.png','logo-180.png'];
 self.addEventListener('install', ev => ev.waitUntil(caches.open(VERSIE).then(c => c.addAll(KERN.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', ev => ev.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('galo-') && k !== VERSIE && k !== STEM && k !== 'galo-web').map(k => caches.delete(k)))).then(() => self.clients.claim())));
+/* Een open app krijgt bericht dat er een nieuwe versie is en ververst zichzelf. Een oude app kent dat bericht niet, die ververs ik van hieruit. */
+const meld = c => new Promise(k => { const m = new MessageChannel(), t = setTimeout(() => k(false), 1000); m.port1.onmessage = () => { clearTimeout(t); k(true); }; c.postMessage('nieuw', [m.port2]); }).then(ok => { if (!ok) c.navigate(c.url).catch(() => {}); });
+self.addEventListener('activate', ev => ev.waitUntil((async () => {
+  const oud = (await caches.keys()).filter(k => k.startsWith('galo-') && k !== VERSIE && k !== STEM && k !== 'galo-web');
+  await Promise.all(oud.map(k => caches.delete(k))); await self.clients.claim();
+  if (oud.length) await Promise.all((await self.clients.matchAll({ type: 'window' })).map(meld));
+})()));
 const eerstBewaard = async (naam, req) => { const c = await caches.open(naam), b = await c.match(req, { ignoreVary: true }); if (b) return b; const r = await fetch(req); if (r.ok && r.status === 200) try { await c.put(req, r.clone()); } catch {} return r; };
 self.addEventListener('fetch', ev => {
   const q = ev.request; if (q.method !== 'GET') return; const u = new URL(q.url);

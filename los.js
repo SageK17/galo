@@ -4,7 +4,7 @@ const taal = () => { try { return JSON.parse(localStorage.getItem('galo-v1') || 
 const lees = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, zet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;      // geopend als app
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
-let vraag = null, bar = null;
+let vraag = null, bar = null, laadt = false;
 const dicht = () => { bar?.remove(); bar = null; };
 function toon(tekst, knop, doe, later) {
   dicht(); bar = document.createElement('div'); bar.className = 'losbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', T('App op je telefoon', 'App on your phone'));
@@ -24,14 +24,21 @@ function aanbod() {
 const wie = () => gekozen() === 'F07' ? 'v' : 'm', gekozen = () => { const k = lees('galo-stem'); if (/^g:/.test(k)) return k.slice(2); try { return JSON.parse(lees('galo-v1') || '{}').stem === 'v' ? 'F07' : 'M02'; } catch { return 'M02'; } };
 const files = () => { const s = wie(); return OPNAMES.flatMap(g => [OPNAAM[s] + g.n, ...(g[s + 'l'] ? [OPNAAM[s + 'l'] + g.n] : [])]).map(n => `stem/op-a8a5fb2652/${n}.mp3`); };
 async function bewaar(p, b) {
-  b.disabled = true; const l = files(), merk = l[0]; let k = 0, mis = 0;
+  b.disabled = laadt = true; const l = files(), merk = l[0]; let k = 0, mis = 0;
   const een = async () => { while (l.length) { const u = l.shift(); try { const r = await fetch(u); if (!r.ok) throw 0; await r.arrayBuffer(); if (!await caches.match(u, { ignoreVary: true })) throw 0; } catch { mis++; } k++; p.textContent = T('Stem bewaren: ', 'Saving the voice: ') + Math.round(k / (k + l.length) * 100) + '%'; } };
-  await Promise.all([een(), een(), een()]);
+  await Promise.all([een(), een(), een()]); laadt = false;
   if (mis) { p.textContent = T('Dat lukte niet helemaal. Controleer je internet en of je telefoon nog ruimte heeft, en probeer het nog eens.', 'That did not fully work. Check your connection and whether your phone has space left, and try again.'); b.disabled = false; return; }
   zet('galo-off', merk); try { navigator.storage?.persist?.(); } catch {} p.textContent = T('Klaar. Galo praat nu ook zonder internet.', 'Done. Galo now speaks without internet too.'); b.remove();
 }
+/* nieuwe versie: meteen laten zien, maar nooit midden in een oefening of terwijl je typt */
+let nieuw = false; const bezig = () => laadt || !document.querySelector('#ses').hidden || document.querySelector('#dlg').open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+const ververs = () => { if (!nieuw || bezig()) return; nieuw = false; try { sessionStorage.setItem('galo-tab', document.querySelector('#nav [aria-current]')?.dataset.k || ''); } catch {} location.reload(); };
+try { const k = sessionStorage.getItem('galo-tab'); sessionStorage.removeItem('galo-tab'); if (k && k !== 'leer' && !bezig()) document.querySelector(`#nav [data-k="${k}"]`)?.click(); } catch {}
+navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data !== 'nieuw') return; ev.ports[0]?.postMessage('ok'); if (!nieuw) { nieuw = true; setInterval(ververs, 1000); } ververs(); });
+navigator.serviceWorker?.startMessages?.();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); });
 const eerst = !navigator.serviceWorker?.controller;           // eerste keer: letters en 3D zijn dan nog niet bewaard
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => {
   if (eerst) setTimeout(() => performance.getEntriesByType('resource').map(e => e.name).filter(u => /^https:\/\/(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com)\//.test(u)).forEach(u => fetch(u).catch(() => {})), 6000);
   if (app && lees('galo-off') !== files()[0] && !pas('galo-offn')) toon(T('Wil je de stem ook zonder internet horen? Dat is eenmalig 15 MB.', 'Do you want to hear the voice without internet too? That is 15 MB, once.'), T('Laden', 'Load'), bewaar, nietNu('galo-offn'));
 }).catch(e => console.warn('Zonder internet werkt hier niet', e));
