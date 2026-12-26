@@ -1,5 +1,5 @@
 /* Zorgt dat de app zonder internet opent. VERSIE verandert bij elke nieuwe bouw. */
-const VERSIE = 'galo-5db82b1ad7', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','los.js','stem/opnames.js','app.webmanifest','icoon-192.png','icoon-180.png'];
+const VERSIE = 'galo-4e89acfc90', STEM = 'galo-stem-a8a5fb2652', KERN = ['./','content.js','content-en.js','verses.js','dict.js','zoek.js','gfx.js','wereld.js','stem.js','app.js','style.css','los.js','stem/opnames.js','app.webmanifest','logo-192.png','logo-180.png'];
 self.addEventListener('install', ev => ev.waitUntil(caches.open(VERSIE).then(c => c.addAll(KERN.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', ev => ev.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('galo-') && k !== VERSIE && k !== STEM && k !== 'galo-web').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const eerstBewaard = async (naam, req) => { const c = await caches.open(naam), b = await c.match(req, { ignoreVary: true }); if (b) return b; const r = await fetch(req); if (r.ok && r.status === 200) try { await c.put(req, r.clone()); } catch {} return r; };
