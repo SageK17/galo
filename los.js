@@ -22,7 +22,7 @@ function aanbod() {
 }
 /* de stem bewaren, zodat hij ook zonder internet praat */
 const wie = () => gekozen() === 'F07' ? 'v' : 'm', gekozen = () => { const k = lees('galo-stem'); if (/^g:/.test(k)) return k.slice(2); try { return JSON.parse(lees('galo-v1') || '{}').stem === 'v' ? 'F07' : 'M02'; } catch { return 'M02'; } };
-const files = () => { const s = wie(); return OPNAMES.flatMap(g => [s + g.n, ...(g[s + 'l'] ? [s + 'l' + g.n] : [])]).map(n => `stem/op-962ef503d4/${n}.mp3`); };
+const files = () => { const s = wie(); return OPNAMES.flatMap(g => [OPNAAM[s] + g.n, ...(g[s + 'l'] ? [OPNAAM[s + 'l'] + g.n] : [])]).map(n => `stem/op-a8a5fb2652/${n}.mp3`); };
 async function bewaar(p, b) {
   b.disabled = true; const l = files(), merk = l[0]; let k = 0, mis = 0;
   const een = async () => { while (l.length) { const u = l.shift(); try { const r = await fetch(u); if (!r.ok) throw 0; await r.arrayBuffer(); if (!await caches.match(u, { ignoreVary: true })) throw 0; } catch { mis++; } k++; p.textContent = T('Stem bewaren: ', 'Saving the voice: ') + Math.round(k / (k + l.length) * 100) + '%'; } };
@@ -33,7 +33,7 @@ async function bewaar(p, b) {
 const eerst = !navigator.serviceWorker?.controller;           // eerste keer: letters en 3D zijn dan nog niet bewaard
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
   if (eerst) setTimeout(() => performance.getEntriesByType('resource').map(e => e.name).filter(u => /^https:\/\/(fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com)\//.test(u)).forEach(u => fetch(u).catch(() => {})), 6000);
-  if (app && lees('galo-off') !== files()[0] && !pas('galo-offn')) toon(T('Wil je de stem ook zonder internet horen? Dat is eenmalig 19 MB.', 'Do you want to hear the voice without internet too? That is 19 MB, once.'), T('Laden', 'Load'), bewaar, nietNu('galo-offn'));
+  if (app && lees('galo-off') !== files()[0] && !pas('galo-offn')) toon(T('Wil je de stem ook zonder internet horen? Dat is eenmalig 15 MB.', 'Do you want to hear the voice without internet too? That is 15 MB, once.'), T('Laden', 'Load'), bewaar, nietNu('galo-offn'));
 }).catch(e => console.warn('Zonder internet werkt hier niet', e));
 if (!app && iphone) setTimeout(aanbod, 1500);
 }

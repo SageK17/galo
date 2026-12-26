@@ -319,7 +319,7 @@ function myCode() {
 }
 
 /* ---------- geluid ---------- */
-let tts = null, voices = [], ac = null, turn = 0;
+let tts = null, voices = [], turn = 0;
 const synth = window.speechSynthesis;
 const load = () => { try { voices = synth?.getVoices() || []; } catch {} };
 load(); synth?.addEventListener?.('voiceschanged', () => { load(); if (tab === 'ik' && !ses) view(); if (stemOpen) stemmen(); });
@@ -352,7 +352,7 @@ function stemmen() {
   modal(L('Kies een stem', 'Choose a voice'), `<p>${L('Tik op de luidspreker om te luisteren en op de naam om te kiezen. Je keuze geldt voor dit apparaat.', 'Tap the speaker to listen and the name to choose. Your choice applies to this device.')}</p>
   ${STEM.kan ? ['M02', 'F07'].map(g => rij('g:' + g, gNaam(g), L('Portugal, werkt meteen', 'Portugal, works right away'), gStem() === g)).join('') : rij('m', L('Vanzelf, liefst een man', 'Automatic, preferably a man'), auto('m'), !eigen && S.stem !== 'v') + rij('v', L('Vanzelf, liefst een vrouw', 'Automatic, preferably a woman'), auto('v'), !eigen && S.stem === 'v')}
   ${vs.map(v => rij('u:' + v.voiceURI, stemNaam(v), stemInfo(v), keus === 'u:' + v.voiceURI)).join('')}
-  ${eig}${vs.some(uitPT) || STEM.kan ? '' : `<p style="margin-top:14px">${stemHulp()}</p>`}${STEM.kan ? `<p class="uit" style="margin-top:14px">${L('De stemmen uit Lissabon zijn computerstemmen: tiny-voca PT-PT van José Rui (Apache 2.0). Heel af en toe klinkt een woord niet goed.', 'The voices from Lisbon are computer voices: tiny-voca PT-PT by José Rui (Apache 2.0). Now and then a word may sound wrong.')}${/iPhone/.test(navigator.userAgent) ? L(' Hoor je niets? Zet dan de stille stand van je iPhone uit.', ' Do you hear nothing? Then turn off silent mode on your iPhone.') : ''}</p><p class="sr" role="status" id="gstl"></p>` : ''}<div class="row"><button class="btn" data-a="close">${L('Klaar', 'Done')}</button></div>`);
+  ${eig}${vs.some(uitPT) || STEM.kan ? '' : `<p style="margin-top:14px">${stemHulp()}</p>`}${STEM.kan ? `<p class="uit" style="margin-top:14px">${L('De stemmen uit Lissabon zijn computerstemmen: tiny-voca PT-PT van José Rui en, voor de opnames van de man, Qwen3-TTS (beide Apache 2.0). Heel af en toe klinkt een woord niet goed.', 'The voices from Lisbon are computer voices: tiny-voca PT-PT by José Rui and, for the recordings of the man, Qwen3-TTS (both Apache 2.0). Now and then a word may sound wrong.')}${/iPhone/.test(navigator.userAgent) ? L(' Hoor je niets? Zet dan de stille stand van je iPhone uit.', ' Do you hear nothing? Then turn off silent mode on your iPhone.') : ''}</p><p class="sr" role="status" id="gstl"></p>` : ''}<div class="row"><button class="btn" data-a="close">${L('Klaar', 'Done')}</button></div>`);
   stemOpen = true;
 }
 const stemHulp = () => (voices.length ? L('Er staat geen stem uit Portugal op dit apparaat.', 'There is no voice from Portugal on this device.') : L('Hoor je niets? Dan mist je apparaat een stem uit Portugal.', 'Do you hear nothing? Then your device has no voice from Portugal.')) + L(' Zo krijg je er een:<br><b>iPhone, iPad:</b> Instellingen, Toegankelijkheid, zoek de gesproken stemmen en kies Portugees (Portugal). De mannenstem heet Joaquim.<br><b>Android:</b> installeer Portugees (Portugal) in Spraakservices van Google.<br><b>Windows:</b> open de app in Microsoft Edge. Daar hoor je Duarte, een mannenstem uit Portugal.', ' This is how you get one:<br><b>iPhone, iPad:</b> Settings, Accessibility, find the spoken voices and choose Portuguese (Portugal). The man’s voice is called Joaquim.<br><b>Android:</b> install Portuguese (Portugal) in Speech Services by Google.<br><b>Windows:</b> open the app in Microsoft Edge. There you hear Duarte, a man’s voice from Portugal.');
@@ -402,16 +402,16 @@ function sayAll(ids, btn) {                       // een hele tekst, regel voor 
   };
   step();
 }
-function beep(good) {
+const piep = {};
+function beep(good) {                                // via een gewone speler: op een iPhone ook te horen met de stille stand aan
   if (!S.snd) return;
   try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.();
-    (good ? [660, 990] : [240, 190]).forEach((f, i) => {
-      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .1;
-      o.type = good ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t);
-      g.gain.exponentialRampToValueAtTime(.14, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .2);
-      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .22);
-    });
+    const p = piep[good ? 1 : 0] ||= new Audio(URL.createObjectURL(STEM.wav(.34, t => (good ? [660, 990] : [240, 190]).reduce((s, f, i) => {
+      const u = t - i * .1; if (u <= 0 || u > .22) return s;
+      const v = u < .015 ? .0001 * 1400 ** (u / .015) : .14 * (.0001 / .14) ** (Math.min(1, (u - .015) / .185)), w = Math.sin(2 * Math.PI * f * u);
+      return s + v * (good ? w : 2 / Math.PI * Math.asin(w));
+    }, 0))));
+    p.currentTime = 0; p.play().catch(() => {});
   } catch {}
 }
 
