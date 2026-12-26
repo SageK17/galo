@@ -5,6 +5,11 @@ stem-1.bin en stem-2.bin zijn samen onveranderd het bestand onnx/tiny-voca-pt-pt
 pronuncia.js: een functie toegevoegd (definirExcecoes). worker.js: herschreven naar docs/worker.js van tiny-voca PT-PT. subida.js en de tabellen: onveranderd.
 ort.wasm.min.js en ort-wasm-simd-threaded: ONNX Runtime Web 1.31.1 van Microsoft, MIT-licentie, https://github.com/microsoft/onnxruntime
 
+De opnames in stem/op zijn computerstemmen:
+- v en vl (vrouw): gemaakt met tiny-voca PT-PT 2.1, stem F07.
+- a en al (man): gemaakt met Qwen3-TTS-12Hz-1.7B-Base van het Qwen-team (Apache 2.0, https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base),
+  naar het voorbeeld van stem M02 van tiny-voca PT-PT van José Rui. al is een vertraagde versie van a.
+
 ==== NOTICE ====
 
 tiny-voca PT-PT
